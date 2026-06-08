@@ -20,6 +20,10 @@
 #include <sys/un.h>
 #include <sys/select.h>
 #include <sys/reboot.h>
+#ifdef CONFIG_REBOOT_RPI_TRYBOOT
+#include <sys/syscall.h>
+#include <linux/reboot.h>
+#endif
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <pthread.h>
@@ -201,8 +205,14 @@ static void reboot_device(const char* reboot_script)
 	} else {
 		sleep(5);
 		sync();
+#ifdef CONFIG_REBOOT_RPI_TRYBOOT
+		if (syscall(SYS_reboot, LINUX_REBOOT_MAGIC1, LINUX_REBOOT_MAGIC2,
+			    LINUX_REBOOT_CMD_RESTART2, "0 tryboot") >= 0)
+			return;
+#else
 		if (reboot(RB_AUTOBOOT) >= 0)
 			return;
+#endif
 	}
 
 	fprintf(stdout, "Please reset the board.\n");

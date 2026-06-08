@@ -24,6 +24,10 @@
 #include <sys/un.h>
 #include <sys/select.h>
 #include <sys/reboot.h>
+#ifdef CONFIG_REBOOT_RPI_TRYBOOT
+#include <sys/syscall.h>
+#include <linux/reboot.h>
+#endif
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <ifaddrs.h>
@@ -657,9 +661,16 @@ static int sysrestart(cmd_t  __attribute__((__unused__)) *cmd, int argc, char *a
 			restart_system(ndevs);
 			sleep(5);
 			sync();
+#ifdef CONFIG_REBOOT_RPI_TRYBOOT
+			if (syscall(SYS_reboot, LINUX_REBOOT_MAGIC1, LINUX_REBOOT_MAGIC2,
+				    LINUX_REBOOT_CMD_RESTART2, "0 tryboot") < 0) {
+				fprintf(stdout, "Please reset the board.\n");
+			}
+#else
 			if (reboot(RB_AUTOBOOT) < 0) { /* It should never happen */
 				fprintf(stdout, "Please reset the board.\n");
 			}
+#endif
 			break;
 		case FAILURE:
 			ndevs = 0;

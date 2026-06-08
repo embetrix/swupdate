@@ -179,6 +179,18 @@ config SCRIPTS
 	  in the image. For security reason, this option
 	  can be switched off.
 
+config REBOOT_RPI_TRYBOOT
+	bool "Reboot into Raspberry Pi tryboot mode"
+	depends on HAVE_LINUX
+	default n
+	help
+	  When SWUpdate's helper tools (swupdate-progress, swupdate-ipc)
+	  reboot the system after a successful update, pass the "0 tryboot"
+	  argument to the kernel reboot syscall instead of issuing a plain
+	  reboot. The Raspberry Pi firmware will start in tryboot mode on
+	  the next boot. Tryboot mode is single-shot: it only applies to
+	  the next boot so committing or rolling back is your responsibility.
+
 config HW_COMPATIBILITY
 	bool "check for hardware / software compatibility"
 	default n
