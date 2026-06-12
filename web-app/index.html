@@ -4,14 +4,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+  <meta name="color-scheme" content="light dark">
 
   <link rel="icon" href="images/favicon.png" type="image/png">
 
   <link rel="stylesheet" href="node_modules/bootstrap/dist/css/bootstrap.css">
   <!-- build:css -->
   <link rel="stylesheet" href="node_modules/dropzone/dist/dropzone.css">
-  <link rel="stylesheet" href="node_modules/@fortawesome/fontawesome-free/css/fontawesome.css">
-  <link rel="stylesheet" href="node_modules/@fortawesome/fontawesome-free/css/solid.css">
   <link rel="stylesheet" href="css/swupdate.css">
   <!-- endbuild -->
 
@@ -22,113 +21,103 @@
   <!-- endbuild -->
   <script src="js/swupdate.js"></script>
 
-  <title>SWUpdate - Software Update for Embedded Systems</title>
+  <title>SWUpdate &ndash; Software Update for Embedded Systems</title>
 </head>
 
 <body>
-  <!-- Navigation Header -->
-  <nav class="navbar sticky-top navbar-expand-sm navbar-dark bg-primary">
-    <div class="container">
-      <a class="navbar-brand" href="#">
-        <img class="d-inline-block align-top" src="images/logo.png" alt="">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#" aria-label="SWUpdate">
+        <img src="images/logo.png" alt="">
+        <span class="brand-text"><span class="accent">SW</span>Update</span>
       </a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarText" aria-controls="navbarText" aria-expanded="false" aria-label="Toggle navigation">
-        <span class="navbar-toggler-icon"></span>
+      <nav>
+        <a id="swu-restart" class="icon-btn" href="#" title="Restart system" aria-label="Restart system">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-3.5-7.1"/>
+            <path d="M21 4v5h-5"/>
+          </svg>
+          <span>Restart</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="hero">
+      <h1><span class="accent">SW</span>Update</h1>
+      <p class="lead">Software update for embedded systems.</p>
+      <p class="muted">Upload an SWU image below, or restart the device from the top right.</p>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <svg class="card-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        </svg>
+        <h2>Software update</h2>
+      </div>
+
+      <div class="card-body">
+        <form class="dropzone" id="dropzone" action="./upload" method="post" enctype="multipart/form-data">
+          <div class="dz-default dz-message">
+            <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <span class="dz-headline">Drop an SWU file here</span>
+            <span class="dz-sub">or click to browse</span>
+          </div>
+        </form>
+
+        <div id="swu-idle" class="status status-idle">
+          <span class="status-dot"></span><span>Update not started.</span>
+        </div>
+        <div id="swu-run" class="status status-run" style="display: none;">
+          <span class="status-dot"></span><span>Updating may take a few minutes &mdash; please don&rsquo;t turn off the power.</span>
+        </div>
+        <div id="swu-success" class="status status-success" style="display: none;">
+          <span class="status-dot"></span><span>Updated successfully.</span>
+        </div>
+        <div id="swu-failure" class="status status-failure" style="display: none;">
+          <span class="status-dot"></span><span>Update failed.</span>
+        </div>
+        <div id="swu-done" class="status status-done" style="display: none;">
+          <span class="status-dot"></span><span>Restarting system.</span>
+        </div>
+
+        <div class="progress-row">
+          <i id="swu-progress-spinner" class="spinner invisible" role="status" aria-hidden="true"></i>
+          <strong id="swu-progress-run" style="display: none;">Updating</strong>
+          <span id="swu-progress-name" class="progress-name"></span>
+          <span id="swu-progress-value" class="progress-value"></span>
+        </div>
+        <div class="progress" role="progressbar">
+          <div id="swu-progress-bar" class="progress-bar progress-bar-striped"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <button class="card-header collapsible collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseMessages" aria-expanded="false" aria-controls="collapseMessages" id="headingMessages">
+        <svg class="chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+        <h2>Messages</h2>
       </button>
-      <div class="collapse navbar-collapse" id="navbarText">
-        <ul class="navbar-nav ms-auto">
-          <li class="nav-item">
-            <a id="swu-restart" class="nav-link" href="#"><i class="fas fa-sync"></i> Restart System</a>
-          </li>
-        </ul>
+      <div id="collapseMessages" class="collapse" aria-labelledby="headingMessages">
+        <div class="card-body messages" id="messages"></div>
       </div>
-    </div>
-  </nav>
+    </section>
+  </main>
 
-  <!-- Use Bootstrap Grid Container -->
-  <div class="container">
-    <!-- Header -->
-    <div class="row my-3">
-      <div class="col">
-        <div class="card opacity-75">
-          <div class="card-header pb-0">
-            <h1 class="display-4"><span class="text-primary">SW</span>Update</h1>
-            <p class="lead">Software update for embedded systems</p>
-            <p>Upload a software image below, or restart the system at the top right corner.</p>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="row my-3">
-      <div class="col">
-        <div class="card opacity-75">
-          <div class="card-header pb-0">
-            <h5><i class="fas fa-wrench"></i> Software Update</h5>
-          </div>
-          <div class="card-body">
-            <!-- Dropzone Button for drag&drop files -->
-            <form class="dropzone border rounded mb-3" id="dropzone" action="./upload" method="post" enctype="multipart/form-data">
-              <div class="dz-default dz-message">
-                <span class="dz-message">Click here, or drag and drop a software update image file to this area.</span>
-              </div>
-            </form>
-
-            <!-- Status -->
-            <div id="swu-idle" class="alert alert-secondary">
-              <i class="fas fa-info-circle"></i> Update not started.
-            </div>
-            <div id="swu-run" class="alert alert-warning" style="display: none;">
-              <i class="fas fa-exclamation-triangle"></i>
-              Updating may take a few minutes, please don't turn off the power.
-            </div>
-            <div id="swu-success" class="alert alert-success" style="display: none;">
-              <i class="fas fa-check-circle"></i> Updated successfully.
-            </div>
-            <div id="swu-failure" class="alert alert-danger" style="display: none;">
-              <i class="fas fa-times-circle"></i> Update failed.
-            </div>
-            <div id="swu-done" class="alert alert-info" style="display: none;">
-              <i class="fas fa-sync"></i> Restarting system.
-            </div>
-
-            <!-- Progress -->
-            <i id="swu-progress-spinner" class="spinner-border invisible" role="status"></i>
-            <strong id="swu-progress-run" style="display: none;">Updating:</strong>
-            <span id="swu-progress-name"></span>
-            <span id="swu-progress-value" class="float-right"></span>
-            <div class="progress" role="progressbar">
-              <div id="swu-progress-bar" class="progress-bar progress-bar-striped" style="height: 1.5rem"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Messages -->
-    <div class="row my-3">
-      <div class="col">
-        <div class="card opacity-75">
-          <div class="card-header" id="headingMessages">
-            <a class="h5 collapsed" data-bs-toggle="collapse" data-bs-target="#collapseMessages" aria-expanded="false" aria-controls="collapseMessages">
-              <i class="fas"></i> Messages
-            </a>
-          </div>
-          <div id="collapseMessages" class="collapse" aria-labelledby="headingMessages">
-            <div class="card-body" id="messages"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Restart -->
-    <div id="swu-restart-modal" class="modal fade" tabindex="-1">
-      <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
-          <div class="modal-body">
-            <i class="spinner-border" role="status"></i>
-            <h5>The system will restart. Please be patient, as restarting takes about one minute.</h5>
-          </div>
+  <div id="swu-restart-modal" class="modal fade" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-body">
+          <i class="spinner spinner-lg" role="status" aria-hidden="true"></i>
+          <h5>The system will restart. Please wait &mdash; this takes about a minute.</h5>
         </div>
       </div>
     </div>
