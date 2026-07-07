@@ -534,6 +534,40 @@ static size_t channel_callback_headers(char *buffer, size_t size, size_t nitems,
 	return nitems * size;
 }
 
+static int channel_callback_debug(CURL *handle, curl_infotype type,
+				  char *data, size_t size, void *userptr)
+{
+	channel_data_t *channel_data = (channel_data_t *)userptr;
+	char line[512];
+
+	(void)handle;
+
+	if (type != CURLINFO_TEXT)
+		return 0;
+
+	if (size >= sizeof(line))
+		size = sizeof(line) - 1;
+	memcpy(line, data, size);
+	line[size] = '\0';
+	while (size && (line[size - 1] == '\n' || line[size - 1] == '\r'))
+		line[--size] = '\0';
+
+	/*
+	 * The TLS handshake summary (protocol version, cipher suite, key
+	 * exchange group, signature algorithm) is highlighted at INFO
+	 * level, other TLS details are always traced, the rest of cURL's
+	 * informational output only in debug mode.
+	 */
+	if (strstr(line, "SSL connection using"))
+		INFO("cURL TLS: %s", line);
+	else if (strstr(line, "SSL") || strstr(line, "TLS") || strstr(line, "ALPN"))
+		TRACE("cURL TLS: %s", line);
+	else if (channel_data->debug)
+		TRACE("cURL: %s", line);
+
+	return 0;
+}
+
 static channel_op_res_t channel_set_content_type(channel_t *this,
 						channel_data_t *channel_data)
 {
@@ -691,7 +725,18 @@ channel_op_res_t channel_set_options(channel_t *this, channel_data_t *channel_da
 		goto cleanup;
 	}
 
-	if (channel_data->debug) {
+	/*
+	 * Route cURL's informational output through our debug callback so
+	 * that TLS handshake details end up in the SWUpdate log. Verbose
+	 * mode must be enabled for the callback to be invoked; the
+	 * callback itself filters on channel_data->debug.
+	 */
+	if ((curl_easy_setopt(channel_curl->handle, CURLOPT_DEBUGFUNCTION,
+			      channel_callback_debug) == CURLE_OK) &&
+	    (curl_easy_setopt(channel_curl->handle, CURLOPT_DEBUGDATA,
+			      channel_data) == CURLE_OK)) {
+		(void)curl_easy_setopt(channel_curl->handle, CURLOPT_VERBOSE, 1L);
+	} else if (channel_data->debug) {
 		(void)curl_easy_setopt(channel_curl->handle, CURLOPT_VERBOSE, 1L);
 	}
 
