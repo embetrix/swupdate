@@ -83,6 +83,54 @@ static int check_code_sign(const X509_PURPOSE *xp, const X509 *crt, int ca)
 }
 #endif
 
+static const char *algor_to_str(const X509_ALGOR *alg, char *buf, size_t len)
+{
+	const ASN1_OBJECT *obj = NULL;
+
+	if (!alg)
+		return "(none)";
+	X509_ALGOR_get0(&obj, NULL, NULL, alg);
+	if (OBJ_obj2txt(buf, len, obj, 0) <= 0)
+		return "(unknown)";
+	return buf;
+}
+
+static void log_cert_algos(X509 *crt)
+{
+	char signame[128], keyname[128];
+	const X509_ALGOR *sigalg = NULL;
+	ASN1_OBJECT *keyobj = NULL;
+
+	X509_get0_signature(NULL, &sigalg, crt);
+	X509_PUBKEY_get0_param(&keyobj, NULL, NULL, NULL,
+			       X509_get_X509_PUBKEY(crt));
+	if (keyobj)
+		OBJ_obj2txt(keyname, sizeof(keyname), keyobj, 0);
+	else
+		strncpy(keyname, "(unknown)", sizeof(keyname));
+
+	TRACE("Cert key type: %s, signed with: %s", keyname,
+	      algor_to_str(sigalg, signame, sizeof(signame)));
+}
+
+static void log_cms_signers(CMS_ContentInfo *cms)
+{
+	STACK_OF(CMS_SignerInfo) *infos = CMS_get0_SignerInfos(cms);
+	int i;
+
+	for (i = 0; i < sk_CMS_SignerInfo_num(infos); i++) {
+		CMS_SignerInfo *si = sk_CMS_SignerInfo_value(infos, i);
+		X509_ALGOR *digalg = NULL, *sigalg = NULL;
+		char dig[128], sig[128];
+
+		CMS_SignerInfo_get0_algs(si, NULL, NULL, &digalg, &sigalg);
+		INFO("CMS signer #%d: signature algorithm %s, digest %s",
+		     i,
+		     algor_to_str(sigalg, sig, sizeof(sig)),
+		     algor_to_str(digalg, dig, sizeof(dig)));
+	}
+}
+
 static int cms_verify_callback(int ok, X509_STORE_CTX *ctx) {
 	int cert_error = X509_STORE_CTX_get_error(ctx);
 
@@ -137,6 +185,7 @@ static X509_STORE *load_cert_chain(const char *file)
 			TRACE("Read PEM #%d: %s %s", crt_count, issuer, subj);
 			free(subj);
 			free(issuer);
+			log_cert_algos(crt);
 			if (X509_STORE_add_cert(castore, crt) == 0) {
 				TRACE("Adding certificate to X509_STORE failed");
 				BIO_free(castore_bio);
@@ -385,6 +434,8 @@ static int openssl_cms_verify_file(void  *ctx, const char *sigfile,
 		status = -EFAULT;
 		goto out;
 	}
+
+	log_cms_signers(cms);
 
 	if (check_signer_name(cms, signer_name)) {
 		ERROR("failed to verify signer name");
